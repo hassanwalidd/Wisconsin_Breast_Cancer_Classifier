@@ -15,8 +15,10 @@ The Wisconsin Breast Cancer (Diagnostic) dataset: 569 records, 30 numeric featur
 5. Applied SMOTE to the training set only, so the test set stays untouched.
 6. Trained four models: Logistic Regression, SVM (RBF kernel), Random Forest and Decision Tree (both with `max_depth=15`).
 7. Evaluated each model on the test set with accuracy, precision, recall, F1 and ROC-AUC. AUC is computed from predicted probabilities, not hard labels.
+8. Repeated the comparison with 5-fold stratified cross-validation on all 569 records, to check that the results don't depend on one lucky split. The scaler and SMOTE are inside a pipeline, so they are refit on the training part of every fold and never see the validation fold.
+9. Compared recall with and without SMOTE inside the same cross-validation.
 
-## Results (test set, 114 samples)
+## Results on the test set (114 samples)
 
 | Model | Accuracy | Precision | Recall | F1 | ROC-AUC |
 |---|---|---|---|---|---|
@@ -25,14 +27,37 @@ The Wisconsin Breast Cancer (Diagnostic) dataset: 569 records, 30 numeric featur
 | Random Forest | 96.49 | 97.50 | 92.86 | 95.12 | 99.74 |
 | Decision Tree | 91.23 | 86.36 | 90.48 | 88.37 | 91.07 |
 
-Logistic Regression and SVM did best on accuracy and F1. The Decision Tree was clearly the weakest.
+Logistic Regression and SVM did best on accuracy, recall and F1. Random Forest had the highest AUC on this split but the lowest recall of the top three. The Decision Tree was clearly the weakest.
+
+## Results with 5-fold cross-validation (mean +/- std, %)
+
+| Model | Recall | Precision | F1 | ROC-AUC |
+|---|---|---|---|---|
+| Logistic Regression | 95.77 +/- 3.44 | 96.83 +/- 3.00 | 96.21 +/- 1.57 | 99.49 +/- 0.54 |
+| SVM | 96.25 +/- 3.16 | 97.21 +/- 2.28 | 96.69 +/- 2.04 | 99.50 +/- 0.50 |
+| Random Forest | 95.28 +/- 3.31 | 94.18 +/- 3.80 | 94.63 +/- 1.83 | 99.15 +/- 0.53 |
+| Decision Tree | 91.98 +/- 1.14 | 91.18 +/- 1.98 | 91.56 +/- 0.76 | 93.33 +/- 0.50 |
+
+SVM and Logistic Regression are again at the top, and their scores are close enough (well within one standard deviation) that I can't say one is better. The Decision Tree is again the weakest.
+
+## Does SMOTE help? (cross-validated recall, %)
+
+| Model | With SMOTE | Without SMOTE |
+|---|---|---|
+| Logistic Regression | 95.77 | 94.36 |
+| SVM | 96.25 | 95.76 |
+| Random Forest | 95.28 | 92.00 |
+| Decision Tree | 91.98 | 89.17 |
+
+Recall was higher with SMOTE for all four models, most clearly for Random Forest. The fold-to-fold spread is about 3 points, so I treat this as a small gain, not a proven one.
 
 ## Limitations
 
 - The test set is small. One wrong prediction changes accuracy by about 0.9 points, so I wouldn't read much into small gaps between models.
 - This dataset is clean and easy to separate, so high scores are expected. It doesn't tell me how the models would do on messier clinical data.
-- I used one train/test split and did not tune hyperparameters.
-- SMOTE may not be needed here, since the classes are only mildly imbalanced (about 63% / 37%).
+- I did not tune hyperparameters. Random Forest and Decision Tree use a fixed `max_depth=15`.
+- The classes are only mildly imbalanced (about 63% / 37%), which is why SMOTE makes only a small difference.
+- This is a learning project on one public dataset. It is not a medical tool.
 
 ## Run it
 
